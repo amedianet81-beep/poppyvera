@@ -1340,6 +1340,23 @@ class ItemImageAPITests(APITestCase):
         self.assertIsNone(response.data["main_image"])
         self.assertIsNone(response.data["additional_image"])
 
+    def test_image_serialization_returns_absolute_cloudinary_url(self):
+        self.item.main_image.name = "item-images/cloud-image.jpg"
+        self.item.save(update_fields=["main_image"])
+        cloudinary_url = (
+            "https://res.cloudinary.com/test-cloud/image/upload/"
+            "item-images/cloud-image.jpg"
+        )
+
+        with patch(
+            "django.core.files.storage.FileSystemStorage.url",
+            return_value=cloudinary_url,
+        ):
+            response = self.client.get(self.detail_url)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["main_image"], cloudinary_url)
+
     def test_upload_and_replace_main_image(self):
         first = self.client.patch(
             self.detail_url,

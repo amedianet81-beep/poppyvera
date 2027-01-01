@@ -12,10 +12,15 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 import os
 from pathlib import Path
 from dotenv import load_dotenv
+from config.storage import media_storage_configuration
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 load_dotenv(BASE_DIR / ".env")
+
+_MEDIA_STORAGE_BACKEND, _CLOUDINARY_STORAGE_CONFIG = (
+    media_storage_configuration(os.environ)
+)
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -75,6 +80,9 @@ INSTALLED_APPS = [
 'rest_framework_simplejwt.token_blacklist',
 'corsheaders',
 ]
+
+if _CLOUDINARY_STORAGE_CONFIG is not None:
+    INSTALLED_APPS.extend(["cloudinary_storage", "cloudinary"])
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
@@ -162,13 +170,14 @@ STATIC_URL = '/static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 STORAGES = {
-    "default": {
-        "BACKEND": "django.core.files.storage.FileSystemStorage",
-    },
+    "default": _MEDIA_STORAGE_BACKEND,
     "staticfiles": {
         "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
     },
 }
+
+if _CLOUDINARY_STORAGE_CONFIG is not None:
+    CLOUDINARY_STORAGE = _CLOUDINARY_STORAGE_CONFIG
 
 CACHES = {
     "default": {

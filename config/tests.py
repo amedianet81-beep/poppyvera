@@ -1,7 +1,58 @@
 from django.conf import settings
+from django.core.exceptions import ImproperlyConfigured
 from django.test import SimpleTestCase, override_settings
 
 from config.settings import _parse_allowed_hosts
+from config.storage import media_storage_configuration
+
+
+class MediaStorageConfigurationTests(SimpleTestCase):
+    def test_missing_cloudinary_credentials_uses_local_storage(self):
+        backend, cloudinary_settings = media_storage_configuration({})
+
+        self.assertEqual(
+            backend,
+            {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+        )
+        self.assertIsNone(cloudinary_settings)
+
+    def test_complete_cloudinary_credentials_select_cloud_storage(self):
+        environment = {
+            "CLOUDINARY_CLOUD_NAME": "test-cloud",
+            "CLOUDINARY_API_KEY": "test-api-key",
+            "CLOUDINARY_API_SECRET": "test-api-secret",
+        }
+
+        backend, cloudinary_settings = media_storage_configuration(environment)
+
+        self.assertEqual(
+            backend,
+            {
+                "BACKEND": (
+                    "cloudinary_storage.storage.MediaCloudinaryStorage"
+                )
+            },
+        )
+        self.assertEqual(
+            cloudinary_settings,
+            {
+                "CLOUD_NAME": "test-cloud",
+                "API_KEY": "test-api-key",
+                "API_SECRET": "test-api-secret",
+            },
+        )
+
+    def test_partial_cloudinary_credentials_fail_explicitly(self):
+        with self.assertRaisesMessage(
+            ImproperlyConfigured,
+            "CLOUDINARY_API_SECRET",
+        ):
+            media_storage_configuration(
+                {
+                    "CLOUDINARY_CLOUD_NAME": "test-cloud",
+                    "CLOUDINARY_API_KEY": "test-api-key",
+                }
+            )
 
 
 class AllowedHostsTests(SimpleTestCase):
