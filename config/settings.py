@@ -32,13 +32,20 @@ SECRET_KEY = os.getenv("SECRET_KEY")
 
 DEBUG = os.getenv("DEBUG", "False").lower() == "true"
 
-#ALLOWED_HOSTS = ["127.0.0.1", "localhost", "192.168.1.108", "192.168.8.183"]
+
+def _parse_allowed_hosts(value: str) -> list[str]:
+    hosts = [host.strip() for host in value.split(",")]
+    return [host for host in hosts if host and host != "*"]
+
+
 ALLOWED_HOSTS = [
     "127.0.0.1",
     "localhost",
     "192.168.1.108",
     "192.168.8.183",
-    *filter(None, os.getenv("ALLOWED_HOSTS", "").split(",")),
+    "popyvera.onrender.com",
+    *_parse_allowed_hosts(os.getenv("ALLOWED_HOSTS", "")),
+    *_parse_allowed_hosts(os.getenv("RENDER_EXTERNAL_HOSTNAME", "")),
 ]
 
 # Application definition

@@ -4,8 +4,10 @@ from django.conf import settings
 from django.conf.urls.static import static
 from django.urls import path, include
 from apps.guest_orders.views import PublicGuestOrderCreateView, PublicGuestOrderTrackingView
+from config.views import health_check
 
 urlpatterns = [
+    path("health/", health_check, name="health-check"),
     path("admin/", admin.site.urls),
     path("api/auth/", include("apps.accounts.api.urls")),
      # Business API
